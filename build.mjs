@@ -155,7 +155,7 @@ const overview = `
     <div class="hero-copy" data-reveal>
       ${info("DOCUMENT PRIVACY <span>/</span> LOCAL-FIRST")}
       <h1>Your documents.<br><span>Your device.<br>Your control.</span></h1>
-      <p>Find sensitive information, review each decision and permanently redact PDFs in a workspace that runs on your computer.</p>
+      <p>Find sensitive information, review each decision and permanently redact PDFs in an open-source workspace that runs on your computer.</p>
       <div class="actions">${tool("./")}${link("Explore capabilities", "./capabilities/", "text-link", "arrow")}</div>
     </div>
     <figure class="hero-figure" data-reveal>
@@ -225,7 +225,7 @@ ${release ? `<p class="section-intro">Latest stable release <strong>${escape(rel
 </div></section>
 <section id="setup" class="container section" data-reveal>${sectionLabel("02", "INSTALLATION GUIDE")}<h2>Set up the local workspace.</h2>
 <div class="setup-grid">
-<div><h3>1. Extract the source archive</h3><p>Open a terminal in the extracted RedactAI folder. Verify the archive with the accompanying checksum when available.</p>${command("sha256sum -c redactai-linux-source.zip.sha256")}</div>
+<div><h3>1. Verify and extract the archive</h3><p>Save the ZIP and its checksum in the same directory. Verify the ZIP before extracting it, then open a terminal in the extracted RedactAI folder.</p>${command("sha256sum -c redactai-linux-source.zip.sha256")}</div>
 <div><h3>2. Install the runtime</h3><p>The setup script creates a project-local environment and downloads the project dependencies and English name-detection model.</p>${command("python3.12 installation/setup.py --with-model")}</div>
 <div><h3>3. Launch RedactAI</h3><p>The launcher prints a loopback URL and opens the local workspace in your browser. Press <kbd>Ctrl</kbd>+<kbd>C</kbd> in the launcher terminal to stop it.</p>${command(".venv/bin/python launch.py")}</div>
 <div><h3>4. Update or uninstall</h3><p>For updates, stop the launcher and install the new archive in a fresh folder. To uninstall, stop the launcher and remove the extracted app folder after saving any exports you want to keep.</p></div>
@@ -234,10 +234,10 @@ ${release ? `<p class="section-intro">Latest stable release <strong>${escape(rel
 <dl class="requirements"><div><dt>Operating system</dt><dd>Linux x86-64 validated. Windows and macOS packages are pending validation.</dd></div><div><dt>Runtime</dt><dd>Python 3.12 verified, pip, a desktop browser and a local terminal.</dd></div><div><dt>OCR and verification</dt><dd>Optional Tesseract English language data for image-text detection. Optional Poppler for independent text extraction.</dd></div><div><dt>Memory and storage</dt><dd>Minimum hardware requirements have not been benchmarked. The app accepts files up to 32 MiB and 500 pages.</dd></div><div><dt>Internet</dt><dd>Required during dependency and optional model setup. The installed app processes PDFs locally.</dd></div></dl>
 </section>
 <section class="container section" data-reveal>${sectionLabel("04", "DEVELOPERS")}<h2>Run from source.</h2>
-<div class="setup-grid"><div><h3>Get the project</h3><p>${repository ? "Clone the authorized application repository and change into the working directory." : "Use the extracted source package or an authorized checkout of the application project."}</p>
+<div class="setup-grid"><div><h3>Get the project</h3><p>${repository ? "RedactAI is licensed under GNU AGPL v3.0 only. Clone the public repository and enter its directory before running setup." : "Use the extracted source package or a checkout of the application project."}</p>
 ${repository ? command("git clone " + repository + ".git") : ""}${command("python3.12 installation/setup.py --with-model")}</div>
 <div><h3>Start the application</h3><p>The launcher serves the existing frontend and API from one process. Use the terminal URL to open the workspace.</p>${command(".venv/bin/python launch.py --no-browser")}</div></div>
-<div class="actions">${link("Application repository", repository, "button outline", "github")}${link("README", documentation, "button outline", "diagonal")}${link("Report an issue", issues, "button outline", "diagonal")}${link("License", license, "button outline", "diagonal")}</div>
+<div class="actions">${link("View source", repository, "button outline", "github")}${link("README", documentation, "button outline", "diagonal")}${link("Report an issue", issues, "button outline", "diagonal")}${link("Contribute", repository && repository + "/blob/main/CONTRIBUTING.md", "button outline", "diagonal")}${link("License", license, "button outline", "diagonal")}</div>
 </section>`;
 
 await mkdir(output, { recursive: true });

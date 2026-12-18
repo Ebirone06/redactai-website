@@ -1,8 +1,8 @@
 {
   "productName": "RedactAI",
-  "websiteUrl": "",
-  "repositoryUrl": "",
-  "documentationUrl": "",
-  "issuesUrl": "",
-  "licenseUrl": ""
+  "websiteUrl": "https://ebirone06.github.io/redactai-website/",
+  "repositoryUrl": "https://github.com/Ebirone06/redactai-app",
+  "documentationUrl": "https://github.com/Ebirone06/redactai-app/blob/main/README.md",
+  "issuesUrl": "https://github.com/Ebirone06/redactai-app/issues",
+  "licenseUrl": "https://github.com/Ebirone06/redactai-app/blob/main/LICENSE"
 }
