@@ -1,0 +1,7 @@
+{
+  "name": "redactai-website",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": { "build": "node build.mjs", "test": "node website.test.mjs", "preview": "python3 -m http.server 4173 --bind 127.0.0.1 --directory dist" }
+}
