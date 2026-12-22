@@ -115,7 +115,8 @@ ${canonical ? `<link rel="canonical" href="${escape(canonical)}"><meta property=
 <footer class="container footer">
 <div class="footer-main"><div><a class="brand" href="${root}">${mark}${escape(config.productName)}</a><p>Local-first PDF redaction.</p></div>
 <nav aria-label="Footer navigation">${navigation}${link("GitHub", repository)}${link("Documentation", documentation || root + "download/#setup")}${link("License", license)}</nav></div>
-<div class="footer-end"><span>© ${new Date().getUTCFullYear()} ${escape(config.productName)}</span><span>Document privacy, on your device.</span></div></footer>
+<div class="footer-end"><span>© ${new Date().getUTCFullYear()} ${escape(config.productName)}</span><span>Document privacy, on your device.</span></div>
+<div class="footer-credit"><span>Developed by</span> <a href="https://ebironemichael.vercel.app/" target="_blank" rel="noopener noreferrer">Ebirone Michael ${icon("diagonal")}</a><span aria-hidden="true">·</span><a href="https://github.com/Ebirone06" target="_blank" rel="noopener noreferrer">GitHub ${icon("diagonal")}</a></div></footer>
 </body></html>`;
 }
 

@@ -17,6 +17,10 @@ test("three standalone pages build for GitHub Pages and have valid local routes"
       const html = await readFile(join(destination, page), "utf8");
       assert.match(html, /https:\/\/example\.invalid\/project\//);
       assert.match(html, /aria-current="page"/);
+      assert.match(html, /Developed by/);
+      assert.match(html, /href="https:\/\/ebironemichael\.vercel\.app\/" target="_blank" rel="noopener noreferrer">Ebirone Michael/);
+      assert.match(html, /href="https:\/\/github\.com\/Ebirone06" target="_blank" rel="noopener noreferrer">GitHub/);
+      assert.match(html, /aria-label="Footer navigation"[^]*?href="https:\/\/github\.com\/Ebirone06\/redactai-app">GitHub/);
       assert.doesNotMatch(html, /127\.0\.0\.1|localhost|type="file"|multipart\/form-data|<form/);
       for (const entry of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
         const url = entry[1];
