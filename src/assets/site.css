@@ -85,6 +85,11 @@ figcaption span{color:var(--muted);text-align:right}
 .footer-main p{margin-top:9px;font-size:14px}.footer nav{display:flex;gap:9px 25px;flex-wrap:wrap;color:var(--sub);font-size:14px}
 .footer nav a:hover{color:var(--text);text-decoration:underline}
 .footer-end{margin-top:36px;padding-top:17px;border-top:1px solid var(--line);font:400 10px/1.5 var(--mono);letter-spacing:.075em;text-transform:uppercase;color:var(--muted)}
+.footer-credit{display:flex;align-items:center;flex-wrap:wrap;gap:0 7px;margin-top:9px;color:var(--muted);font-size:13px}
+.footer-credit a{display:inline-flex;align-items:center;gap:3px;color:var(--sub);transition:color .25s}
+.footer-credit a:hover{color:var(--text);text-decoration:underline}
+.footer-credit .icon{width:12px;height:12px;transition:transform .25s}
+.footer-credit a:hover .icon{transform:translate(2px,-2px)}
 .subhero{padding-block:clamp(71px,10vw,158px) clamp(66px,8vw,130px)}
 .subhero h1{margin-block:22px 24px}.subhero>p:not(.eyebrow){max-width:48ch}
 .profile-list,.category-grid{margin-top:32px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 42px}
