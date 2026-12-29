@@ -1,0 +1,21 @@
+{
+  "owner": "Ebirone06",
+  "repository": "redactai-app",
+  "repositoryId": 1501492204,
+  "ownerId": 221956169,
+  "origin": "https://github.com",
+  "version": "v0.1.1",
+  "commit": "b4f75ca62d9cbf6ada1b27759bc3053a50329cb8",
+  "publishedDate": "2026-12-28",
+  "archive": {
+    "name": "redactai-linux-source.zip",
+    "size": 227804,
+    "sha256": "3de93fc1e3a0f89cfac9928316d15db05188b3eafac630f85d345ab740f4875b"
+  },
+  "checksum": {
+    "name": "redactai-linux-source.zip.sha256",
+    "size": 92,
+    "sha256": "258fab8a55a201aa2844d00443d6afb0af7dcd1c66a6a6de60417a8455e50cd5"
+  },
+  "authenticity": "checksum-only"
+}

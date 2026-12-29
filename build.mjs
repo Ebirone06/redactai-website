@@ -1,55 +1,30 @@
 import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { readApprovedRelease } from "./release.mjs";
 import { capabilities, categories, profiles } from "./src/content.mjs";
 
 const config = JSON.parse(await readFile(new URL("./site.config.json", import.meta.url)));
 const output = resolve(process.env.SITE_OUTPUT || "dist");
-const githubRepository = /^https:\/\/github\.com\/([\w-]+\/[\w.-]+)\/?$/i;
-const secureUrl = (value) => {
-  if (!value) return "";
-  const url = new URL(value);
-  if (url.protocol !== "https:" || url.username || url.password) throw Error("Site URLs must use HTTPS.");
-  return url.href.replace(/\/$/, "");
-};
-const repository = secureUrl(process.env.TOOL_REPOSITORY_URL || config.repositoryUrl);
-if (repository && !githubRepository.test(repository)) throw Error("Use the root URL of the application repository on github.com.");
-const siteUrl = secureUrl(process.env.SITE_URL || config.websiteUrl);
-const documentation = secureUrl(config.documentationUrl);
-const issues = secureUrl(config.issuesUrl);
-const license = secureUrl(config.licenseUrl);
-const releases = repository && repository + "/releases";
+const release = await readApprovedRelease();
+if (release.authenticity !== "checksum-only") throw Error("Future release authenticity evidence is required.");
+const siteUrl = new URL(process.env.SITE_URL || config.websiteUrl);
+if (siteUrl.protocol !== "https:" || siteUrl.username || siteUrl.password || siteUrl.search || siteUrl.hash) {
+  throw Error("The site URL must be an HTTPS URL without credentials, query or fragment.");
+}
+const siteBase = siteUrl.href.replace(/\/$/, "");
+const repository = release.repositoryURL;
+const releases = release.releasesURL;
+const documentation = repository + "/blob/main/README.md";
+const issues = repository + "/issues";
+const license = repository + "/blob/main/LICENSE";
+const asset = release.archive;
 const escape = (value = "") => String(value).replace(/[&<>"']/g, (character) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;",
 })[character]);
 
-async function latestRelease() {
-  if (!repository || process.env.FETCH_RELEASES === "0") return null;
-  try {
-    const slug = repository.match(githubRepository)[1];
-    const response = await fetch(`https://api.github.com/repos/${slug}/releases/latest`, {
-      headers: { Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(8000),
-    });
-    if (!response.ok) throw Error(`GitHub returned ${response.status}`);
-    const data = await response.json();
-    if (data.draft || data.prerelease || !data.tag_name || !data.published_at) return null;
-    const safeAsset = (name) => (data.assets || []).find((asset) =>
-      asset.name === name && asset.state === "uploaded" &&
-      asset.browser_download_url?.startsWith(releases + "/download/"));
-    return {
-      version: data.tag_name,
-      date: new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: "UTC" }).format(new Date(data.published_at)),
-      notes: data.html_url?.startsWith(releases + "/tag/") ? data.html_url : releases,
-      archive: safeAsset("redactai-linux-source.zip"),
-      checksum: safeAsset("redactai-linux-source.zip.sha256"),
-    };
-  } catch (error) {
-    console.warn("Release metadata unavailable. The site will offer the Releases page.", error.message);
-    return null;
-  }
-}
-
-const release = await latestRelease();
-const asset = release?.archive && release?.checksum ? release.archive : null;
 const iconPaths = {
   arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
   diagonal: '<path d="M6 18 18 6M8 6h10v10"/>',
@@ -72,7 +47,7 @@ const info = (text) => `<p class="eyebrow">${text}</p>`;
 const sectionLabel = (number, text) => info(`<span class="section-number">${number}</span><span class="label-divider">/</span>${text}`);
 const link = (name, href, style = "", arrow = "") => href ? `<a class="${style}" href="${escape(href)}">${name}${arrow ? icon(arrow) : ""}</a>` : "";
 const rootFor = (page) => page === "overview" ? "./" : "../";
-const tool = (root, label = "Get the Tool", style = "button primary") => link(label, asset?.browser_download_url || releases || root + "download/", style, "diagonal");
+const tool = (root, label = "Get the Tool", style = "button primary") => link(label, asset.url, style, "diagonal");
 
 const pages = {
   overview: {path: "", nav: "Overview", title: "Local-first PDF redaction", description: "Find, review and permanently redact sensitive information on your computer with RedactAI."},
@@ -83,26 +58,32 @@ const pages = {
 function shell(page, content) {
   const spec = pages[page];
   const root = rootFor(page);
-  const canonical = siteUrl ? siteUrl + "/" + spec.path : "";
+  const canonical = siteUrl ? siteBase + "/" + spec.path : "";
   const title = `${spec.title} · ${config.productName}`;
   const navigation = Object.entries(pages).map(([key, entry]) => `<a href="${root + entry.path}"${key === page ? ' aria-current="page"' : ""}>${entry.nav}</a>`).join("");
   const structured = { "@context": "https://schema.org", "@type": "SoftwareApplication", name: config.productName, applicationCategory: "UtilitiesApplication", description: spec.description };
   if (canonical) structured.url = canonical;
-  if (asset) structured.downloadUrl = asset.browser_download_url;
+  structured.downloadUrl = asset.url;
+  const metadata = JSON.stringify(structured).replace(/</g, "\\u003c");
+  const metadataHash = createHash("sha256").update(metadata).digest("base64");
+  const csp = `default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' 'sha256-${metadataHash}'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; frame-src 'none'; worker-src 'none'`;
   return `<!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${csp}">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#111213"><title>${escape(title)}</title>
 <meta name="description" content="${escape(spec.description)}">
 <meta property="og:type" content="website"><meta property="og:title" content="${escape(title)}">
 <meta property="og:description" content="${escape(spec.description)}">
-<meta property="og:image" content="${escape(canonical ? siteUrl + "/assets/social.png" : root + "assets/social.png")}">
+<meta property="og:image" content="${escape(canonical ? siteBase + "/assets/social.png" : root + "assets/social.png")}">
 <meta property="og:image:alt" content="RedactAI local document redaction">
 <meta name="twitter:card" content="summary_large_image">
 ${canonical ? `<link rel="canonical" href="${escape(canonical)}"><meta property="og:url" content="${escape(canonical)}">` : ""}
 <link rel="icon" href="${root}assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${root}assets/site.css">
-<script type="application/ld+json">${JSON.stringify(structured).replace(/</g, "\\u003c")}</script>
+<script type="application/ld+json">${metadata}</script>
 <script src="${root}assets/site.js" defer></script>
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
@@ -141,7 +122,7 @@ function illustration(mode = "review") {
 
 function featureRows(rows) {
   return `<ol class="feature-list">${rows.map(([symbol, name, description], index) => `
-  <li data-reveal style="--delay:${index % 3 * 70}ms"><span class="row-index">${String(index + 1).padStart(2, "0")}</span>
+  <li data-reveal data-delay="${index % 3 * 70}"><span class="row-index">${String(index + 1).padStart(2, "0")}</span>
   <span class="icon-tile">${icon(symbol)}</span><div><h3>${name}</h3><p>${description}</p></div></li>`).join("")}</ol>`;
 }
 
@@ -183,7 +164,7 @@ const overview = `
 </section>
 <section class="container section" data-reveal>
   ${sectionLabel("03", "THE PROCESS")}<h2>Four steps, on your computer.</h2>
-  <ol class="process">${[["Download","Get a verified package or the source from the project release."],["Install","Set up Python and launch the workspace."],["Review & redact","Choose detection profiles, inspect the results and approve redactions."],["Export","Save the verified PDF and its optional audit report."]].map(([title, body], index) => `<li data-reveal style="--delay:${index * 70}ms"><span>${String(index + 1).padStart(2, "0")}</span><h3>${title}</h3><p>${body}</p></li>`).join("")}</ol>
+  <ol class="process">${[["Download","Get a verified package or the source from the project release."],["Install","Set up Python and launch the workspace."],["Review & redact","Choose detection profiles, inspect the results and approve redactions."],["Export","Save the verified PDF and its optional audit report."]].map(([title, body], index) => `<li data-reveal data-delay="${index * 70}"><span>${String(index + 1).padStart(2, "0")}</span><h3>${title}</h3><p>${body}</p></li>`).join("")}</ol>
 </section>
 <section class="container section privacy" data-reveal>
   <div>${sectionLabel("04", "PRIVACY BY DESIGN")}<h2>Keep document processing local.</h2></div>
@@ -215,13 +196,13 @@ const downloadPage = `
 <section class="container subhero" data-reveal>${info("DOWNLOAD / LOCAL WORKSPACE")}
 <h1>Ready to work.<br><span>On your own device.</span></h1>
 <p>Install RedactAI locally and open the workspace in your browser.</p><div class="actions">
-${asset ? link("Download Linux source archive", asset.browser_download_url, "button primary", "download") : link("Installation instructions", "#setup", "button primary", "down")}
+${link("Download Linux source archive", asset.url, "button primary", "download")}
 ${link("View all releases", releases, "button outline", "diagonal")}</div></section>
 <section class="container section" data-reveal>${sectionLabel("01", "RELEASE INFORMATION")}<h2>Application packages.</h2>
-${release ? `<p class="section-intro">Latest stable release <strong>${escape(release.version)}</strong> · ${escape(release.date)}. ${link("Release notes", release.notes, "text-link", "diagonal")}</p>` : `<p class="section-intro">${repository ? "Release metadata is currently unavailable. Check GitHub Releases for published packages." : "GitHub distribution has not been configured. The setup guide below applies to the RedactAI source archive."}</p>`}
+<p class="section-intro">Latest stable release <strong>${escape(release.version)}</strong> · ${escape(release.date)}. ${link("Release notes", release.releaseURL, "text-link", "diagonal")}</p>
 ${asset && release.version === "v0.1.1" ? `<p id="security-update" class="section-intro"><strong>Security update available.</strong> RedactAI v0.1.1 resolves an export consistency issue in v0.1.0. Upgrade and regenerate documents after changing redaction selections.</p>` : ""}
 <div class="platform-list">
-<div><span class="icon-tile">${icon("terminal")}</span><div><h3>Linux</h3><p>Source archive with Python launcher · validated on x86-64</p></div><div>${asset ? link("Download", asset.browser_download_url, "button primary", "download") + link("SHA-256", release.checksum.browser_download_url, "text-link") : '<span class="status-tag">Source setup</span>'}</div></div>
+<div><span class="icon-tile">${icon("terminal")}</span><div><h3>Linux</h3><p>Source archive with Python launcher · validated on x86-64</p></div><div>${link("Download", asset.url, "button primary", "download") + link("SHA-256", release.checksum.url, "text-link")}</div></div>
 <div><span class="icon-tile">${icon("device")}</span><div><h3>Windows</h3><p>Platform package pending validation.</p></div><span class="status-tag">Unavailable</span></div>
 <div><span class="icon-tile">${icon("device")}</span><div><h3>macOS</h3><p>Platform package pending validation.</p></div><span class="status-tag">Unavailable</span></div>
 </div></section>
@@ -250,12 +231,14 @@ for (const [key, content] of Object.entries({ overview, capabilities: capabiliti
   await writeFile(destination, shell(key, content));
 }
 await writeFile(resolve(output, ".nojekyll"), "");
-await writeFile(resolve(output, "robots.txt"), "User-agent: *\nAllow: /\n" + (siteUrl ? `Sitemap: ${siteUrl}/sitemap.xml\n` : ""));
+await writeFile(resolve(output, "robots.txt"), "User-agent: *\nAllow: /\n" + (siteUrl ? `Sitemap: ${siteBase}/sitemap.xml\n` : ""));
 if (siteUrl) {
-  const sitemap = Object.values(pages).map(({ path }) => `<url><loc>${escape(siteUrl + "/" + path)}</loc></url>`).join("");
+  const sitemap = Object.values(pages).map(({ path }) => `<url><loc>${escape(siteBase + "/" + path)}</loc></url>`).join("");
   await writeFile(resolve(output, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${sitemap}</urlset>`);
 } else {
   const { rm } = await import("node:fs/promises");
   await rm(resolve(output, "sitemap.xml"), { force: true });
 }
+execFileSync("python3", [fileURLToPath(new URL("./validate-site.py", import.meta.url)),
+  output, JSON.stringify(release), siteBase], { stdio: "inherit" });
 console.log("Built three static RedactAI pages in " + output);

@@ -196,3 +196,7 @@ html.motion [data-reveal]:focus-within{opacity:1;transform:none;transition:none}
   .setup-grid,.profile-list{grid-template-columns:minmax(0,1fr)}
   .hero-copy h1{font-size:clamp(46px,10.6vw,69px)}
 }
+
+[data-delay="70"]{--delay:70ms}
+[data-delay="140"]{--delay:140ms}
+[data-delay="210"]{--delay:210ms}

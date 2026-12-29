@@ -4,7 +4,7 @@ A standalone static site for the RedactAI local application. The Overview, Capab
 
 ## Build and preview
 
-Use Node.js 22 and Python 3 for the optional preview server.
+Use Node.js 22 and Python 3 for the build, tests and local preview.
 
 ```sh
 npm test
@@ -18,24 +18,12 @@ The public copy and illustrative workspace screens are in `build.mjs`. The sanit
 
 ## Configure distribution
 
-Set the following fields in `site.config.json` when their real URLs are available.
+The canonical website URL is in `site.config.json`. A local preview can supply a test-only HTTPS canonical URL through `SITE_URL`. The application repository, approved tag, file sizes and expected digests are maintained in `release.config.json`. Review all changes to that file against the independently approved release. The website derives links from the pin, and runs no release API queries in the browser.
 
-- `websiteUrl` for canonical URLs, sitemap, and absolute social-image URLs. The Pages workflow supplies the deployment URL.
-- `repositoryUrl` for the public application repository. It can also be supplied with the `TOOL_REPOSITORY_URL` environment variable or GitHub Actions repository variable.
-- Optional `documentationUrl`, `issuesUrl`, and `licenseUrl`. Add these only after confirming availability and access.
+## Release and content integrity
 
-The build requests the latest stable release from the configured public repository. It accepts the Linux archive only when the release provides both the expected ZIP and its SHA-256 file. If GitHub is unavailable, the release link remains available and the package button is omitted. Without a repository URL, the site presents the setup guide. Set `FETCH_RELEASES=0` to build without the release lookup.
+`npm run build` uses the reviewed `release.config.json` without network access. The actual rendered HTML and exact deployment file inventory are validated using Python 3's standard library. It requires Node.js 22 and Python 3. `npm test` covers local route, security policy and invalid-release cases. The production-compatible output points to the approved v0.1.1 release. Before deploying, `npm run verify:release` checks the explicit tag, repository ID, exact ZIP/checksum metadata and downloaded bytes. Failed online evidence stops deployment. The pinned checksum establishes integrity against the reviewed configuration. It does not establish publisher authentication.
 
-## Publish on GitHub Pages
+The candidate Pages workflow validates PRs without deployment privileges. After separate owner approval to install the workflow, a manual run on the official repository's main branch builds, checks the live release bytes and deploys the uploaded artifact. Keep the current Pages deployment controls until the replacement workflow and rollback have been rehearsed.
 
-After publication is authorized, create a public empty GitHub repository for this directory. Choose **Settings → Pages → Build and deployment → Source → GitHub Actions**. If the application's public repository exists, set the `TOOL_REPOSITORY_URL` Actions variable to its real URL. The workflow builds and deploys the generated static files on pushes to `main`. Run the workflow again when a new application release should appear on the site.
-
-```sh
-git init -b main
-git add .github .gitignore README.md package.json site.config.json build.mjs website.test.mjs src
-git commit -m "Build RedactAI product website"
-git remote add origin "$WEBSITE_REPOSITORY_URL"
-git push -u origin main
-```
-
-Set `WEBSITE_REPOSITORY_URL` to the repository URL created for the website. Check the workflow deployment output before announcing the URL. See the [GitHub Pages custom workflow documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+See the [GitHub Pages workflow documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).

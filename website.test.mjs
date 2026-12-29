@@ -8,7 +8,7 @@ test("three standalone pages build for GitHub Pages and have valid local routes"
   const destination = await mkdtemp(join(tmpdir(), "redactai-pages-"));
   try {
     Object.assign(process.env, {
-      TOOL_REPOSITORY_URL: "", SITE_URL: "https://example.invalid/project", SITE_OUTPUT: destination, FETCH_RELEASES: "0",
+      SITE_URL: "https://example.invalid/project", SITE_OUTPUT: destination,
     });
     await import("./build.mjs");
     const pages = ["index.html", "capabilities/index.html", "download/index.html"];
@@ -33,7 +33,8 @@ test("three standalone pages build for GitHub Pages and have valid local routes"
     assert.equal([...capabilities.matchAll(/<details data-profile>/g)].length, 18);
     assert.equal([...capabilities.matchAll(/<li><span>[A-Z]{2,4}<\/span><h3>/g)].length, 19);
     const downloads = await readFile(join(destination, pages[2]), "utf8");
-    assert.doesNotMatch(downloads, /Download Linux source archive/);
+    assert.match(downloads, /Download Linux source archive/);
+    assert.match(downloads, /releases\/download\/v0\.1\.1\/redactai-linux-source\.zip\.sha256/);
   } finally {
     await rm(destination, { recursive: true, force: true });
   }
